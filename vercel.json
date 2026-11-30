@@ -4,8 +4,8 @@
   "outputDirectory": "frontend/dist",
   "installCommand": "echo skip",
   "rewrites": [
-    { "source": "/api/(.*)", "destination": "https://YOUR-BACKEND-URL/api/$1" },
-    { "source": "/images/(.*)", "destination": "https://YOUR-BACKEND-URL/images/$1" },
+    { "source": "/api/(.*)", "destination": "https://3m-decoration-xxxx.onrender.com/api/$1" },
+    { "source": "/images/(.*)", "destination": "https://3m-decoration-xxxx.onrender.com/images/$1" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
