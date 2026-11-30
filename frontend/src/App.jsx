@@ -1,0 +1,37 @@
+import { useEffect, useState } from 'react';
+import { getConfig, getTypes, getWorks } from './api.js';
+import { useLang } from './i18n.jsx';
+import Hero from './components/Hero.jsx';
+import Types from './components/Types.jsx';
+import Works from './components/Works.jsx';
+import Contact from './components/Contact.jsx';
+import FloatingCall from './components/FloatingCall.jsx';
+
+const DEFAULT_CONFIG = { phone: '+94763314353', phoneDisplay: '076 331 4353', facebook: '#', instagram: '#', tiktok: '#' };
+
+export default function App() {
+  const { t } = useLang();
+  const [config, setConfig] = useState(DEFAULT_CONFIG);
+  const [types, setTypes] = useState([]);
+  const [works, setWorks] = useState([]);
+  const [active, setActive] = useState(null);
+
+  useEffect(() => {
+    getConfig().then(setConfig).catch(() => {});
+    getTypes().then(setTypes).catch(() => {});
+    getWorks().then(setWorks).catch(() => {});
+  }, []);
+
+  return (
+    <>
+      <main>
+        <Hero config={config} />
+        <Types types={types} onPick={setActive} />
+        <Works types={types} works={works} active={active} setActive={setActive} />
+        <Contact config={config} />
+      </main>
+      <footer className="footer">© {new Date().getFullYear()} 3M · {t('rights')}</footer>
+      <FloatingCall />
+    </>
+  );
+}
