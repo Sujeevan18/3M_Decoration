@@ -24,15 +24,16 @@ function normalize(entry) {
 
 async function supabaseFetch(endpoint, options = {}) {
   const key = supabaseKey();
-  const res = await fetch(`${supabaseUrl()}/rest/v1/${endpoint}`, {
-    ...options,
-    headers: {
-      apikey: key,
-      Authorization: `Bearer ${key}`,
-      'Content-Type': 'application/json',
-      ...options.headers
-    }
-  });
+  const headers = {
+    apikey: key,
+    'Content-Type': 'application/json',
+    ...options.headers
+  };
+  // Legacy service_role JWTs require Authorization: Bearer, while new sb_secret_ keys must NOT be sent as Bearer JWTs.
+  if (!key.startsWith('sb_')) {
+    headers.Authorization = `Bearer ${key}`;
+  }
+  const res = await fetch(`${supabaseUrl()}/rest/v1/${endpoint}`, { ...options, headers });
   if (!res.ok) {
     const detail = await res.text().catch(() => '');
     throw new Error(`Supabase error (${res.status}): ${detail}`);
