@@ -7,8 +7,9 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const INQUIRIES_FILE = path.join(__dirname, 'inquiries.json');
 const VALID_STATUSES = new Set(['pending', 'called']);
 
-const supabaseUrl = () => (process.env.SUPABASE_URL || '').replace(/\/+$/, '');
-const supabaseKey = () => process.env.SUPABASE_SERVICE_KEY || '';
+const supabaseUrl = () =>
+  (process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '').replace(/\/rest\/v1$/i, '');
+const supabaseKey = () => (process.env.SUPABASE_SERVICE_KEY || '').trim();
 const useSupabase = () => Boolean(supabaseUrl() && supabaseKey());
 
 function normalize(entry) {
