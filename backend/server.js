@@ -1,10 +1,11 @@
 import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
-import fs from 'node:fs/promises';
+import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { types, works } from './data/catalog.js';
+import { listInquiries, addInquiry, updateInquiryStatus, removeInquiry } from './data/inquiriesStore.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -31,21 +32,69 @@ app.get('/api/works', (req, res) => {
   res.json(type ? works.filter((w) => w.type === type) : works);
 });
 
-const inquiriesFile = path.join(__dirname, 'data/inquiries.json');
+function requireAdmin(req, res, next) {
+  const configured = process.env.ADMIN_PASSWORD;
+  if (!configured) {
+    return res.status(503).json({ error: 'ADMIN_PASSWORD is not configured on the server.' });
+  }
+  const provided = String(req.get('x-admin-password') || '');
+  const hashA = crypto.createHash('sha256').update(provided).digest();
+  const hashB = crypto.createHash('sha256').update(configured).digest();
+  if (!crypto.timingSafeEqual(hashA, hashB)) {
+    return res.status(401).json({ error: 'Invalid admin password.' });
+  }
+  next();
+}
+
 app.post('/api/inquiries', async (req, res) => {
   const { name = '', phone = '', message = '' } = req.body || {};
   if (!name.trim() || !/^[+\d\s-]{7,16}$/.test(phone.trim())) {
     return res.status(400).json({ error: 'Name and a valid phone number are required.' });
   }
-  const entry = { name: name.trim().slice(0, 80), phone: phone.trim(), message: message.trim().slice(0, 1000), at: new Date().toISOString() };
-  console.log('New inquiry:', entry); // also visible in host logs
+  const entry = {
+    name: name.trim().slice(0, 80),
+    phone: phone.trim(),
+    message: message.trim().slice(0, 1000)
+  };
+  console.log('New inquiry:', { ...entry, at: new Date().toISOString() });
   try {
-    let list = [];
-    try { list = JSON.parse(await fs.readFile(inquiriesFile, 'utf8')); } catch {}
-    list.push(entry);
-    await fs.writeFile(inquiriesFile, JSON.stringify(list, null, 2));
-  } catch (e) { console.error('Could not save inquiry', e.message); }
+    await addInquiry(entry);
+  } catch (e) {
+    console.error('Could not save inquiry', e.message);
+  }
   res.status(201).json({ ok: true });
+});
+
+app.get('/api/admin/inquiries', requireAdmin, async (_req, res) => {
+  try {
+    res.json(await listInquiries());
+  } catch (e) {
+    res.status(500).json({ error: e.message || 'Could not load inquiries.' });
+  }
+});
+
+app.patch('/api/admin/inquiries/:id', requireAdmin, async (req, res) => {
+  const { status } = req.body || {};
+  if (status !== 'pending' && status !== 'called') {
+    return res.status(400).json({ error: 'Status must be pending or called.' });
+  }
+  try {
+    const updated = await updateInquiryStatus(req.params.id, status);
+    if (!updated) return res.status(404).json({ error: 'Inquiry not found.' });
+    res.json(updated);
+  } catch (e) {
+    res.status(500).json({ error: e.message || 'Could not update inquiry.' });
+  }
+});
+
+app.delete('/api/admin/inquiries/:id', requireAdmin, async (req, res) => {
+  try {
+    const deleted = await removeInquiry(req.params.id);
+    if (!deleted) return res.status(404).json({ error: 'Inquiry not found.' });
+    res.json({ ok: true });
+  } catch (e) {
+    res.status(500).json({ error: e.message || 'Could not delete inquiry.' });
+  }
 });
 
 // --- Serve the built React app (single-host deploy) ---
