@@ -36,7 +36,10 @@ export default function App() {
         <Works types={types} works={works} active={active} setActive={setActive} />
         <Contact config={config} />
       </main>
-      <footer className="footer">© {new Date().getFullYear()} 3M · {t('rights')}</footer>
+      <footer className="footer">
+        <span>© {new Date().getFullYear()} 3M · {t('rights')}</span>
+        <a className="admin-link-btn" href="/admin">Admin</a>
+      </footer>
       <FloatingCall />
     </>
   );
