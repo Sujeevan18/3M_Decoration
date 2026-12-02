@@ -28,35 +28,79 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .lang button.on { background: var(--white); color: var(--black); font-weight: 600; }
 
 /* ---------- hero ---------- */
-.hero { position: relative; overflow: hidden; min-height: 88vh; display: flex; flex-direction: column;
-  background: radial-gradient(ellipse at 50% -10%, #2a2a2a 0%, transparent 60%), var(--black); }
-.string { position: absolute; inset: 0 0 auto 0; height: 110px; pointer-events: none; }
-.string svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.string path { fill: none; stroke: #5a5a5a; stroke-width: 2; vector-effect: non-scaling-stroke; }
-.string ul { list-style: none; padding: 0; position: absolute; inset: 0; }
-.string li { position: absolute; width: 16px; height: 22px; border-radius: 50% 50% 55% 55%; left: calc(var(--i) * 6.6% + 1.5%);
-  background: var(--c); box-shadow: 0 0 16px 5px var(--c); animation: twinkle 3.2s ease-in-out infinite; animation-delay: calc(var(--i) * -0.37s); }
-.string li:nth-child(4n+1) { --c: var(--amber); top: 40px; }
-.string li:nth-child(4n+2) { --c: var(--rose); top: 62px; }
-.string li:nth-child(4n+3) { --c: var(--mint); top: 40px; }
-.string li:nth-child(4n)   { --c: var(--sky);  top: 14px; }
-@keyframes twinkle { 0%, 100% { opacity: 1; } 45% { opacity: .35; } 60% { opacity: .9; } }
+.hero { position: relative; overflow: hidden; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; background: #050507; }
 
-/* Logo watermark behind hero content */
+/* Layer 1: Photorealistic wedding lighting backdrop with dark-to-lit reveal + continuous camera drift */
+.hero-backdrop {
+  position: absolute;
+  inset: -4%;
+  background: url('/hero-wedding-lights.jpg') center center / cover no-repeat;
+  pointer-events: none;
+  z-index: 0;
+  will-change: transform, opacity, filter;
+  animation: heroReveal 3.2s cubic-bezier(.22, .61, .36, 1) forwards, heroCamera 28s ease-in-out infinite alternate;
+}
+@keyframes heroReveal {
+  0%   { opacity: 0; filter: brightness(.22) contrast(1.08); }
+  100% { opacity: .82; filter: brightness(.95) contrast(1.04); }
+}
+@keyframes heroCamera {
+  0%   { transform: scale(1.02) translate3d(0%, 0%, 0); }
+  50%  { transform: scale(1.08) translate3d(-1.2%, -0.8%, 0); }
+  100% { transform: scale(1.04) translate3d(1%, -1.4%, 0); }
+}
+
+/* Layer 2: Live animated fairy lights, flowing color wave & floor reflections */
+.hero-lights-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  opacity: .9;
+  z-index: 1;
+}
+
+/* Layer 3: Cinematic vignette for depth and crisp typography */
+.hero-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background:
+    linear-gradient(90deg, rgba(5, 5, 8, .86) 0%, rgba(5, 5, 8, .55) 45%, rgba(5, 5, 8, .18) 100%),
+    linear-gradient(180deg, rgba(5, 5, 8, .55) 0%, transparent 22%, transparent 72%, rgba(5, 5, 8, .88) 100%);
+}
+
+/* Layer 4: Subtle centered 3M Decoration watermark */
 .hero-bg-logo {
   position: absolute;
   inset: 0;
-  background: url('/logo.jpeg') center center / contain no-repeat;
+  background: url('/logo.jpeg') center center / min(56vw, 460px) auto no-repeat;
   mix-blend-mode: screen;
-  opacity: 0.18;
+  opacity: 0;
   pointer-events: none;
-  z-index: 0;
+  z-index: 3;
+  animation: logoGlow 3.6s ease-out .6s forwards;
+}
+@keyframes logoGlow {
+  to { opacity: .14; }
 }
 
-.hero-body { position: relative; max-width: 760px; flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 2rem clamp(1.2rem, 6vw, 5rem) 4rem; z-index: 1; }
-.hero h1 { font-size: clamp(1.7rem, 4.2vw, 3rem); margin: .6rem 0 1rem; }
-.hero p { color: var(--ash); font-size: 1.15rem; max-width: 34em; }
-.tagline { border-left: 2px solid var(--white); padding-left: 1rem; }
+.hero-nav { z-index: 5; }
+.hero-body { position: relative; max-width: 720px; flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 2rem clamp(1.2rem, 6vw, 5rem) 4.5rem; z-index: 5; }
+.hero p.hero-kicker {
+  font-family: var(--serif);
+  font-size: .88rem;
+  font-weight: 600;
+  letter-spacing: .34em;
+  color: var(--amber);
+  text-shadow: 0 0 18px rgba(255, 194, 75, .45);
+  margin-bottom: .35rem;
+}
+.hero h1 { font-size: clamp(1.9rem, 4.4vw, 3.25rem); margin: .4rem 0 1.1rem; text-shadow: 0 4px 26px rgba(0, 0, 0, .65); }
+.hero p.tagline { color: #d8d6d0; font-size: 1.12rem; max-width: 34em; border-left: 2px solid rgba(255, 194, 75, .75); padding-left: 1rem; text-shadow: 0 2px 16px rgba(0, 0, 0, .75); }
 .hero-cta { display: flex; flex-wrap: wrap; gap: .9rem; margin-top: 2rem; }
 
 .btn { display: inline-flex; align-items: center; gap: .5rem; padding: .8rem 1.5rem; border-radius: 12px; font-weight: 600; border: 2px solid transparent; transition: transform .15s, box-shadow .2s, background .2s; }
@@ -187,4 +231,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  .hero-backdrop { opacity: .82; }
+  .hero-bg-logo { opacity: .14; }
 }

@@ -1,13 +1,24 @@
 import { useLang, LANGS } from '../i18n.jsx';
 import { PhoneIcon } from './Icons.jsx';
-
-const BULBS = 16;
+import HeroLightsCanvas from './HeroLightsCanvas.jsx';
 
 export default function Hero({ config }) {
   const { lang, setLang, t } = useLang();
   return (
     <section className="hero" id="top">
-      {/* Embedded nav bar — no separate sticky header */}
+      {/* Layer 1: Photorealistic luxury outdoor wedding night backdrop with slow camera drift */}
+      <div className="hero-backdrop" aria-hidden="true" />
+
+      {/* Layer 2: Progressive ignition, flowing warm-white/gold/blue/pink wave & reflections */}
+      <HeroLightsCanvas />
+
+      {/* Layer 3: Cinematic dark vignette for depth & crisp text contrast */}
+      <div className="hero-vignette" aria-hidden="true" />
+
+      {/* Layer 4: Centered 3M Decoration watermark */}
+      <div className="hero-bg-logo" aria-hidden="true" />
+
+      {/* Embedded nav bar */}
       <div className="hero-nav">
         <nav className="hero-nav-links" aria-label="Main">
           <a href="#types">{t('navTypes')}</a>
@@ -23,16 +34,8 @@ export default function Hero({ config }) {
         </div>
       </div>
 
-      {/* The string of lights */}
-      <div className="string" aria-hidden="true">
-        <svg viewBox="0 0 1600 90" preserveAspectRatio="none"><path d="M0 8 Q 200 78 400 8 T 800 8 T 1200 8 T 1600 8" /></svg>
-        <ul>{Array.from({ length: BULBS }, (_, i) => <li key={i} style={{ '--i': i }} />)}</ul>
-      </div>
-
-      {/* Logo as full-section background (blend-mode screens out the black) */}
-      <div className="hero-bg-logo" aria-hidden="true" />
-
       <div className="hero-body">
+        <p className="hero-kicker">3M DECORATION</p>
         <h1>{t('heroTitle')}</h1>
         <p className="tagline">{t('heroSub')}</p>
         <div className="hero-cta">
