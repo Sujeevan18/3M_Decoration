@@ -6,20 +6,21 @@ export default function Hero({ config }) {
   const { lang, setLang, t } = useLang();
   return (
     <section className="hero" id="top">
-      {/* Layer 1: Photorealistic luxury outdoor wedding night backdrop with slow camera drift */}
-      <div className="hero-backdrop" aria-hidden="true" />
-
-      {/* Layer 2: Progressive ignition, flowing warm-white/gold/blue/pink wave & reflections */}
+      {/* Layer 1: 0-5s golden pixel LED opening animation + continuous shimmer/stars/glitter */}
       <HeroLightsCanvas />
 
-      {/* Layer 3: Cinematic dark vignette for depth & crisp text contrast */}
+      {/* Layer 2: Soft edge vignette for depth */}
       <div className="hero-vignette" aria-hidden="true" />
 
-      {/* Layer 4: Centered 3M Decoration watermark */}
-      <div className="hero-bg-logo" aria-hidden="true" />
+      {/* Layer 3: Always-visible centered 3M logo with continuous left-to-right golden shine sweep */}
+      <div className="hero-logo-stage" aria-hidden="true">
+        <div className="hero-logo-shine">
+          <img src="/logo.jpeg" alt="" />
+        </div>
+      </div>
 
-      {/* Embedded nav bar */}
-      <div className="hero-nav">
+      {/* Embedded nav bar (fades in smoothly after the 5s opening) */}
+      <div className="hero-nav hero-ui-reveal">
         <nav className="hero-nav-links" aria-label="Main">
           <a href="#types">{t('navTypes')}</a>
           <a href="#works">{t('navWorks')}</a>
@@ -34,7 +35,7 @@ export default function Hero({ config }) {
         </div>
       </div>
 
-      <div className="hero-body">
+      <div className="hero-body hero-ui-reveal">
         <p className="hero-kicker">3M DECORATION</p>
         <h1>{t('heroTitle')}</h1>
         <p className="tagline">{t('heroSub')}</p>
