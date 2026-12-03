@@ -40,6 +40,12 @@ export const setAdminMediaCover = (password, id) =>
 export const deleteAdminMedia = (password, id) =>
   adminReq(`/api/admin/media/${encodeURIComponent(id)}`, password, { method: 'DELETE' });
 
+export const getAdminCategories = (password) => adminReq('/api/admin/categories', password);
+export const createAdminCategory = (password, payload) =>
+  adminReq('/api/admin/categories', password, { method: 'POST', body: JSON.stringify(payload) });
+export const deleteAdminCategory = (password, id) =>
+  adminReq(`/api/admin/categories/${encodeURIComponent(id)}`, password, { method: 'DELETE' });
+
 export async function uploadAdminMedia(password, file, { type, title, isCover }, onStep) {
   onStep?.('Preparing upload…');
   const signed = await adminReq('/api/admin/media/sign', password, {

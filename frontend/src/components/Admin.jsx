@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { deleteInquiry, getAdminInquiries, updateInquiryStatus } from '../api.js';
 import { PhoneIcon } from './Icons.jsx';
 import AdminMedia from './AdminMedia.jsx';
+import AdminCategories from './AdminCategories.jsx';
 
 const STORAGE_KEY = '3m_admin_pw';
 
@@ -149,10 +150,21 @@ export default function Admin() {
           >
             Photos &amp; Videos
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'categories'}
+            className={tab === 'categories' ? 'on' : ''}
+            onClick={() => setTab('categories')}
+          >
+            Categories
+          </button>
         </div>
 
         {tab === 'media' ? (
           <AdminMedia password={savedPw} />
+        ) : tab === 'categories' ? (
+          <AdminCategories password={savedPw} />
         ) : (
           <>
             <div className="admin-stats">

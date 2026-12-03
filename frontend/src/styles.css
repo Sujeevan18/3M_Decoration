@@ -299,6 +299,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .admin-media-actions { padding: .6rem 1rem 1rem; display: flex; gap: .5rem; flex-wrap: wrap; margin-top: auto; }
 .admin-media-actions .btn { padding: .48rem .85rem; font-size: .85rem; }
 
+.admin-cat-list { display: grid; gap: .75rem; }
+.admin-cat-row { background: var(--coal); border: 1px solid var(--line); border-radius: 16px; padding: .95rem 1.2rem; display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.admin-cat-info { display: grid; gap: .15rem; }
+.admin-cat-info strong { font-size: 1.02rem; }
+.admin-cat-info span { color: var(--ash); font-size: .84rem; }
+.admin-cat-row .btn { padding: .48rem .9rem; font-size: .86rem; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
   .hero-logo-stage { opacity: .28; }

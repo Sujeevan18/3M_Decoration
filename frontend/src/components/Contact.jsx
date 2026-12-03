@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useLang } from '../i18n.jsx';
 import { sendInquiry } from '../api.js';
-import { PhoneIcon, FacebookIcon, InstagramIcon, TikTokIcon } from './Icons.jsx';
+import { PhoneIcon, WhatsAppIcon, FacebookIcon, InstagramIcon, TikTokIcon } from './Icons.jsx';
 
 export default function Contact({ config }) {
   const { t } = useLang();
@@ -16,7 +16,11 @@ export default function Contact({ config }) {
     catch { setStatus('error'); }
   };
 
+  const whatsappHref =
+    config.whatsapp || (config.phone ? `https://wa.me/${String(config.phone).replace(/[^\d]/g, '')}` : '#');
+
   const socials = [
+    { href: whatsappHref, label: 'WhatsApp', Icon: WhatsAppIcon },
     { href: config.facebook, label: 'Facebook', Icon: FacebookIcon },
     { href: config.instagram, label: 'Instagram', Icon: InstagramIcon },
     { href: config.tiktok, label: 'TikTok', Icon: TikTokIcon }

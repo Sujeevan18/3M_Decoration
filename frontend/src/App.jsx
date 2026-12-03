@@ -8,7 +8,14 @@ import Contact from './components/Contact.jsx';
 import FloatingCall from './components/FloatingCall.jsx';
 import Admin from './components/Admin.jsx';
 
-const DEFAULT_CONFIG = { phone: '+94763314353', phoneDisplay: '076 331 4353', facebook: '#', instagram: '#', tiktok: '#' };
+const DEFAULT_CONFIG = {
+  phone: '+94763314353',
+  phoneDisplay: '076 331 4353',
+  whatsapp: 'https://wa.me/94763314353',
+  facebook: '#',
+  instagram: '#',
+  tiktok: '#'
+};
 const isAdminRoute = () => window.location.pathname.replace(/\/+$/, '') === '/admin';
 
 export default function App() {
