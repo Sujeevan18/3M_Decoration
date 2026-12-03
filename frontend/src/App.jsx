@@ -28,6 +28,10 @@ export default function App() {
 
   useEffect(() => {
     if (adminPage) return;
+    if (!window.location.hash) {
+      if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual';
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    }
     getConfig().then(setConfig).catch(() => {});
     getTypes().then(setTypes).catch(() => {});
     getWorks().then(setWorks).catch(() => {});

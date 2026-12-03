@@ -21,6 +21,7 @@ export default function Works({ types, works, active, setActive }) {
   const { t, pick } = useLang();
   const [open, setOpen] = useState(null);
   const chipsRef = useRef(null);
+  const didMountRef = useRef(false);
   const list = active ? works.filter((w) => w.type === active) : works;
 
   useEffect(() => {
@@ -29,9 +30,17 @@ export default function Works({ types, works, active, setActive }) {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  // keep the selected chip visible in the scrolling row (mobile)
+  // Keep the selected chip horizontally centered in the mobile chip row without scrolling the page
   useEffect(() => {
-    chipsRef.current?.querySelector('.on')?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+    if (!didMountRef.current) {
+      didMountRef.current = true;
+      return;
+    }
+    const row = chipsRef.current;
+    const chip = row?.querySelector('.on');
+    if (!row || !chip) return;
+    const left = chip.offsetLeft - (row.clientWidth - chip.clientWidth) / 2;
+    row.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
   }, [active]);
 
   return (
