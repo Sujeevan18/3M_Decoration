@@ -52,7 +52,7 @@ async function writeLocalMedia(list) {
 async function ensureBucket() {
   if (bucketReady) return;
   const check = await fetch(`${supabaseUrl()}/storage/v1/bucket/${BUCKET}`, {
-    headers: supabaseHeaders()
+    headers: supabaseHeaders({}, false)
   });
   if (check.ok) {
     bucketReady = true;
@@ -93,7 +93,8 @@ export async function createSignedUpload({ filename = '', contentType = '' }) {
     await ensureBucket();
     const res = await fetch(`${supabaseUrl()}/storage/v1/object/upload/sign/${BUCKET}/${storagePath}`, {
       method: 'POST',
-      headers: supabaseHeaders()
+      headers: supabaseHeaders(),
+      body: JSON.stringify({ upsert: false })
     });
     if (!res.ok) {
       const detail = await res.text().catch(() => '');

@@ -5,11 +5,11 @@ export const supabaseKey = () => (process.env.SUPABASE_SERVICE_KEY || '').trim()
 
 export const useSupabase = () => Boolean(supabaseUrl() && supabaseKey());
 
-export function supabaseHeaders(extra = {}) {
+export function supabaseHeaders(extra = {}, withJson = true) {
   const key = supabaseKey();
   const headers = {
     apikey: key,
-    'Content-Type': 'application/json',
+    ...(withJson ? { 'Content-Type': 'application/json' } : {}),
     ...extra
   };
   // Legacy service_role JWTs require Authorization: Bearer, while new sb_secret_ keys must NOT be sent as Bearer JWTs.
@@ -20,9 +20,10 @@ export function supabaseHeaders(extra = {}) {
 }
 
 export async function supabaseRest(endpoint, options = {}) {
+  const hasBody = options.body !== undefined;
   const res = await fetch(`${supabaseUrl()}/rest/v1/${endpoint}`, {
     ...options,
-    headers: supabaseHeaders(options.headers)
+    headers: supabaseHeaders(options.headers, hasBody)
   });
   if (!res.ok) {
     const detail = await res.text().catch(() => '');
