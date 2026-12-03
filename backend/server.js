@@ -68,7 +68,7 @@ app.get('/api/works', async (req, res) => {
 });
 
 function requireAdmin(req, res, next) {
-  const configured = process.env.ADMIN_PASSWORD;
+  const configured = (process.env.ADMIN_PASSWORD || process.env.adminpassword || '').trim();
   if (!configured) {
     return res.status(503).json({ error: 'ADMIN_PASSWORD is not configured on the server.' });
   }
