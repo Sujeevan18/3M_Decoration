@@ -57,7 +57,7 @@ export function LangProvider({ children }) {
     document.documentElement.lang = lang;
   }, [lang]);
   const t = (key) => dict[lang][key] ?? dict.en[key] ?? key;
-  const pick = (obj) => (obj && (obj[lang] || obj.en)) || ''; // pick text from { en, ta, si }
+  const pick = (obj) => (typeof obj === 'string' ? obj : (obj && (obj[lang] || obj.en)) || ''); // pick text from string or { en, ta, si }
   return <Ctx.Provider value={{ lang, setLang, t, pick }}>{children}</Ctx.Provider>;
 }
 

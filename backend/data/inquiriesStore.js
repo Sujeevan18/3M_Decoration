@@ -2,15 +2,11 @@ import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { supabaseRest, useSupabase } from './supabaseClient.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const INQUIRIES_FILE = path.join(__dirname, 'inquiries.json');
 const VALID_STATUSES = new Set(['pending', 'called']);
-
-const supabaseUrl = () =>
-  (process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '').replace(/\/rest\/v1$/i, '');
-const supabaseKey = () => (process.env.SUPABASE_SERVICE_KEY || '').trim();
-const useSupabase = () => Boolean(supabaseUrl() && supabaseKey());
 
 function normalize(entry) {
   return {
@@ -21,25 +17,6 @@ function normalize(entry) {
     status: VALID_STATUSES.has(entry.status) ? entry.status : 'pending',
     at: entry.at || new Date().toISOString()
   };
-}
-
-async function supabaseFetch(endpoint, options = {}) {
-  const key = supabaseKey();
-  const headers = {
-    apikey: key,
-    'Content-Type': 'application/json',
-    ...options.headers
-  };
-  // Legacy service_role JWTs require Authorization: Bearer, while new sb_secret_ keys must NOT be sent as Bearer JWTs.
-  if (!key.startsWith('sb_')) {
-    headers.Authorization = `Bearer ${key}`;
-  }
-  const res = await fetch(`${supabaseUrl()}/rest/v1/${endpoint}`, { ...options, headers });
-  if (!res.ok) {
-    const detail = await res.text().catch(() => '');
-    throw new Error(`Supabase error (${res.status}): ${detail}`);
-  }
-  return res.status === 204 ? null : res.json();
 }
 
 async function readLocalFile() {
@@ -57,7 +34,7 @@ async function writeLocalFile(list) {
 
 export async function listInquiries() {
   if (useSupabase()) {
-    const rows = await supabaseFetch('inquiries?select=*&order=at.desc');
+    const rows = await supabaseRest('inquiries?select=*&order=at.desc');
     return rows.map(normalize);
   }
   const list = await readLocalFile();
@@ -74,7 +51,7 @@ export async function addInquiry({ name, phone, message }) {
     at: new Date().toISOString()
   };
   if (useSupabase()) {
-    await supabaseFetch('inquiries', {
+    await supabaseRest('inquiries', {
       method: 'POST',
       headers: { Prefer: 'return=minimal' },
       body: JSON.stringify(entry)
@@ -90,7 +67,7 @@ export async function addInquiry({ name, phone, message }) {
 export async function updateInquiryStatus(id, status) {
   if (!VALID_STATUSES.has(status)) return null;
   if (useSupabase()) {
-    const rows = await supabaseFetch(`inquiries?id=eq.${encodeURIComponent(id)}`, {
+    const rows = await supabaseRest(`inquiries?id=eq.${encodeURIComponent(id)}`, {
       method: 'PATCH',
       headers: { Prefer: 'return=representation' },
       body: JSON.stringify({ status })
@@ -107,7 +84,7 @@ export async function updateInquiryStatus(id, status) {
 
 export async function removeInquiry(id) {
   if (useSupabase()) {
-    const rows = await supabaseFetch(`inquiries?id=eq.${encodeURIComponent(id)}`, {
+    const rows = await supabaseRest(`inquiries?id=eq.${encodeURIComponent(id)}`, {
       method: 'DELETE',
       headers: { Prefer: 'return=representation' }
     });

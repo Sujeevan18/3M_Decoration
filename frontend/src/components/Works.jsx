@@ -1,7 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLang } from '../i18n.jsx';
+import { assetUrl } from '../api.js';
 import Img from './Img.jsx';
 import { CloseIcon } from './Icons.jsx';
+
+function MediaThumb({ item, alt }) {
+  const src = item.url || item.image;
+  if (item.kind === 'video') {
+    return (
+      <>
+        <video src={assetUrl(src)} muted playsInline preload="metadata" aria-label={alt} />
+        <i className="work-video-badge" aria-hidden="true">▶ Video</i>
+      </>
+    );
+  }
+  return <Img src={src} alt={alt} />;
+}
 
 export default function Works({ types, works, active, setActive }) {
   const { t, pick } = useLang();
@@ -35,7 +49,7 @@ export default function Works({ types, works, active, setActive }) {
           <div className="grid">
             {list.map((w) => (
               <button key={w.id} className="work" onClick={() => setOpen(w)}>
-                <Img src={w.image} alt={pick(w.title)} />
+                <MediaThumb item={w} alt={pick(w.title)} />
                 <span>{pick(w.title)}</span>
               </button>
             ))}
@@ -47,7 +61,11 @@ export default function Works({ types, works, active, setActive }) {
         <div className="lightbox" role="dialog" aria-modal="true" aria-label={pick(open.title)} onClick={() => setOpen(null)}>
           <button className="lb-close" onClick={() => setOpen(null)} aria-label={t('close')}><CloseIcon /></button>
           <figure onClick={(e) => e.stopPropagation()}>
-            <Img src={open.image} alt={pick(open.title)} />
+            {open.kind === 'video' ? (
+              <video src={assetUrl(open.url || open.image)} controls autoPlay playsInline />
+            ) : (
+              <Img src={open.url || open.image} alt={pick(open.title)} />
+            )}
             <figcaption>{pick(open.title)}</figcaption>
           </figure>
         </div>

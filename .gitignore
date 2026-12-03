@@ -2,3 +2,5 @@ node_modules
 frontend/dist
 backend/.env
 backend/data/inquiries.json
+backend/data/media.json
+backend/public/uploads

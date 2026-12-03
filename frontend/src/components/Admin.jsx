@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { deleteInquiry, getAdminInquiries, updateInquiryStatus } from '../api.js';
 import { PhoneIcon } from './Icons.jsx';
+import AdminMedia from './AdminMedia.jsx';
 
 const STORAGE_KEY = '3m_admin_pw';
 
@@ -17,6 +18,7 @@ function telHref(phone) {
 export default function Admin() {
   const [savedPw, setSavedPw] = useState(() => sessionStorage.getItem(STORAGE_KEY) || '');
   const [inputPw, setInputPw] = useState('');
+  const [tab, setTab] = useState('requests'); // requests | media
   const [items, setItems] = useState([]);
   const [filter, setFilter] = useState('all'); // all | pending | called
   const [loading, setLoading] = useState(false);
@@ -116,64 +118,93 @@ export default function Admin() {
         <header className="admin-head">
           <div>
             <a className="admin-back" href="/">← Back to 3M website</a>
-            <h1>Customer Callback Requests</h1>
+            <h1>3M Admin Portal</h1>
           </div>
           <div className="admin-head-actions">
-            <button className="btn ghost" type="button" onClick={() => load(savedPw)} disabled={loading}>
-              {loading ? 'Refreshing…' : 'Refresh'}
-            </button>
+            {tab === 'requests' && (
+              <button className="btn ghost" type="button" onClick={() => load(savedPw)} disabled={loading}>
+                {loading ? 'Refreshing…' : 'Refresh'}
+              </button>
+            )}
             <button className="btn ghost" type="button" onClick={logout}>Log out</button>
           </div>
         </header>
 
-        <div className="admin-stats">
-          <button type="button" className={`admin-stat ${filter === 'all' ? 'on' : ''}`} onClick={() => setFilter('all')}>
-            <strong>{items.length}</strong><span>All requests</span>
+        <div className="admin-tabs" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'requests'}
+            className={tab === 'requests' ? 'on' : ''}
+            onClick={() => setTab('requests')}
+          >
+            Callback Requests ({items.length})
           </button>
-          <button type="button" className={`admin-stat ${filter === 'pending' ? 'on' : ''}`} onClick={() => setFilter('pending')}>
-            <strong>{pendingCount}</strong><span>Pending call</span>
-          </button>
-          <button type="button" className={`admin-stat ${filter === 'called' ? 'on' : ''}`} onClick={() => setFilter('called')}>
-            <strong>{calledCount}</strong><span>Called</span>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'media'}
+            className={tab === 'media' ? 'on' : ''}
+            onClick={() => setTab('media')}
+          >
+            Photos &amp; Videos
           </button>
         </div>
 
-        {error && <p className="note error" role="alert">{error}</p>}
-
-        {visible.length === 0 ? (
-          <p className="admin-empty">{loading ? 'Loading requests…' : 'No requests in this list.'}</p>
+        {tab === 'media' ? (
+          <AdminMedia password={savedPw} />
         ) : (
-          <div className="admin-list">
-            {visible.map((item) => {
-              const isCalled = item.status === 'called';
-              return (
-                <article key={item.id} className={`admin-card ${isCalled ? 'is-called' : ''}`}>
-                  <div className="admin-card-main">
-                    <div className="admin-card-top">
-                      <h2>{item.name}</h2>
-                      <span className={`admin-badge ${isCalled ? 'called' : 'pending'}`}>
-                        {isCalled ? 'Called' : 'Pending'}
-                      </span>
-                    </div>
-                    <time className="admin-time" dateTime={item.at}>{formatTime(item.at)}</time>
-                    {item.message && <p className="admin-msg">{item.message}</p>}
-                  </div>
+          <>
+            <div className="admin-stats">
+              <button type="button" className={`admin-stat ${filter === 'all' ? 'on' : ''}`} onClick={() => setFilter('all')}>
+                <strong>{items.length}</strong><span>All requests</span>
+              </button>
+              <button type="button" className={`admin-stat ${filter === 'pending' ? 'on' : ''}`} onClick={() => setFilter('pending')}>
+                <strong>{pendingCount}</strong><span>Pending call</span>
+              </button>
+              <button type="button" className={`admin-stat ${filter === 'called' ? 'on' : ''}`} onClick={() => setFilter('called')}>
+                <strong>{calledCount}</strong><span>Called</span>
+              </button>
+            </div>
 
-                  <div className="admin-card-actions">
-                    <a className="btn primary admin-call" href={telHref(item.phone)}>
-                      <PhoneIcon width={18} height={18} /> Call {item.phone}
-                    </a>
-                    <button className="btn admin-toggle" type="button" onClick={() => toggleStatus(item)}>
-                      {isCalled ? 'Mark pending' : 'Mark called'}
-                    </button>
-                    <button className="btn admin-del" type="button" onClick={() => remove(item)}>
-                      Delete
-                    </button>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+            {error && <p className="note error" role="alert">{error}</p>}
+
+            {visible.length === 0 ? (
+              <p className="admin-empty">{loading ? 'Loading requests…' : 'No requests in this list.'}</p>
+            ) : (
+              <div className="admin-list">
+                {visible.map((item) => {
+                  const isCalled = item.status === 'called';
+                  return (
+                    <article key={item.id} className={`admin-card ${isCalled ? 'is-called' : ''}`}>
+                      <div className="admin-card-main">
+                        <div className="admin-card-top">
+                          <h2>{item.name}</h2>
+                          <span className={`admin-badge ${isCalled ? 'called' : 'pending'}`}>
+                            {isCalled ? 'Called' : 'Pending'}
+                          </span>
+                        </div>
+                        <time className="admin-time" dateTime={item.at}>{formatTime(item.at)}</time>
+                        {item.message && <p className="admin-msg">{item.message}</p>}
+                      </div>
+
+                      <div className="admin-card-actions">
+                        <a className="btn primary admin-call" href={telHref(item.phone)}>
+                          <PhoneIcon width={18} height={18} /> Call {item.phone}
+                        </a>
+                        <button className="btn admin-toggle" type="button" onClick={() => toggleStatus(item)}>
+                          {isCalled ? 'Mark pending' : 'Mark called'}
+                        </button>
+                        <button className="btn admin-del" type="button" onClick={() => remove(item)}>
+                          Delete
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </>
         )}
       </div>
     </main>

@@ -6,14 +6,25 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { types, works } from './data/catalog.js';
 import { listInquiries, addInquiry, updateInquiryStatus, removeInquiry } from './data/inquiriesStore.js';
+import {
+  UPLOADS_DIR,
+  addMedia,
+  createSignedUpload,
+  listMedia,
+  removeMedia,
+  saveLocalUpload,
+  setCoverMedia
+} from './data/mediaStore.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 const PORT = process.env.PORT || 5000;
+const TYPE_MAP = new Map(types.map((t) => [t.id, t]));
 
 app.use(cors());
 app.use(express.json({ limit: '50kb' }));
 app.use('/images', express.static(path.join(__dirname, 'public/images'), { maxAge: '7d' }));
+app.use('/uploads', express.static(UPLOADS_DIR, { maxAge: '7d' }));
 
 // --- API ---
 app.get('/api/config', (_req, res) => {
@@ -26,10 +37,34 @@ app.get('/api/config', (_req, res) => {
     tiktok: process.env.TIKTOK_URL || '#'
   });
 });
-app.get('/api/types', (_req, res) => res.json(types));
-app.get('/api/works', (req, res) => {
+
+app.get('/api/types', async (_req, res) => {
+  const media = await listMedia({ ignoreMissingTable: true });
+  const coverByType = new Map();
+  for (const item of media) {
+    if (item.kind !== 'image') continue;
+    if (item.is_cover || !coverByType.has(item.type)) {
+      if (!coverByType.has(item.type) || item.is_cover) {
+        coverByType.set(item.type, item.url);
+      }
+    }
+  }
+  res.json(types.map((ty) => ({ ...ty, image: coverByType.get(ty.id) || ty.image })));
+});
+
+app.get('/api/works', async (req, res) => {
   const { type } = req.query;
-  res.json(type ? works.filter((w) => w.type === type) : works);
+  const media = await listMedia({ ignoreMissingTable: true });
+  const uploadedWorks = media.map((m) => ({
+    id: m.id,
+    type: m.type,
+    kind: m.kind,
+    image: m.url,
+    url: m.url,
+    title: m.title || TYPE_MAP.get(m.type)?.name || m.type
+  }));
+  const all = uploadedWorks.length > 0 ? uploadedWorks : works;
+  res.json(type ? all.filter((w) => w.type === type) : all);
 });
 
 function requireAdmin(req, res, next) {
@@ -94,6 +129,74 @@ app.delete('/api/admin/inquiries/:id', requireAdmin, async (req, res) => {
     res.json({ ok: true });
   } catch (e) {
     res.status(500).json({ error: e.message || 'Could not delete inquiry.' });
+  }
+});
+
+// --- Admin Media (Photos & Videos) ---
+app.get('/api/admin/media', requireAdmin, async (_req, res) => {
+  try {
+    res.json(await listMedia());
+  } catch (e) {
+    res.status(500).json({ error: e.message || 'Could not load media.' });
+  }
+});
+
+app.post('/api/admin/media/sign', requireAdmin, async (req, res) => {
+  const { filename = '', contentType = '' } = req.body || {};
+  try {
+    res.json(await createSignedUpload({ filename, contentType }));
+  } catch (e) {
+    res.status(400).json({ error: e.message || 'Could not prepare upload.' });
+  }
+});
+
+app.put(
+  '/api/admin/media/local-upload',
+  requireAdmin,
+  express.raw({ limit: '50mb', type: ['image/*', 'video/*', 'application/octet-stream'] }),
+  async (req, res) => {
+    try {
+      await saveLocalUpload(String(req.query.path || ''), req.body);
+      res.json({ ok: true });
+    } catch (e) {
+      res.status(400).json({ error: e.message || 'Could not save uploaded file.' });
+    }
+  }
+);
+
+app.post('/api/admin/media', requireAdmin, async (req, res) => {
+  const { type = '', kind = 'image', title = '', url = '', storagePath = '', isCover = false } = req.body || {};
+  if (!TYPE_MAP.has(type)) {
+    return res.status(400).json({ error: 'Please select a valid decoration category.' });
+  }
+  if (!url) {
+    return res.status(400).json({ error: 'Media URL is required.' });
+  }
+  try {
+    const saved = await addMedia({ type, kind, title, url, storagePath, isCover });
+    res.status(201).json(saved);
+  } catch (e) {
+    res.status(500).json({ error: e.message || 'Could not save media item.' });
+  }
+});
+
+app.patch('/api/admin/media/:id/cover', requireAdmin, async (req, res) => {
+  try {
+    const updated = await setCoverMedia(req.params.id);
+    if (!updated) return res.status(404).json({ error: 'Image not found.' });
+    res.json(updated);
+  } catch (e) {
+    res.status(500).json({ error: e.message || 'Could not update cover photo.' });
+  }
+});
+
+app.delete('/api/admin/media/:id', requireAdmin, async (req, res) => {
+  try {
+    const deleted = await removeMedia(req.params.id);
+    if (!deleted) return res.status(404).json({ error: 'Media item not found.' });
+    res.json({ ok: true });
+  } catch (e) {
+    res.status(500).json({ error: e.message || 'Could not delete media item.' });
   }
 });
 

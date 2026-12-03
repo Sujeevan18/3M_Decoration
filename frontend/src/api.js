@@ -33,3 +33,44 @@ export const updateInquiryStatus = (password, id, status) =>
   });
 export const deleteInquiry = (password, id) =>
   adminReq(`/api/admin/inquiries/${encodeURIComponent(id)}`, password, { method: 'DELETE' });
+
+export const getAdminMedia = (password) => adminReq('/api/admin/media', password);
+export const setAdminMediaCover = (password, id) =>
+  adminReq(`/api/admin/media/${encodeURIComponent(id)}/cover`, password, { method: 'PATCH' });
+export const deleteAdminMedia = (password, id) =>
+  adminReq(`/api/admin/media/${encodeURIComponent(id)}`, password, { method: 'DELETE' });
+
+export async function uploadAdminMedia(password, file, { type, title, isCover }, onStep) {
+  onStep?.('Preparing upload…');
+  const signed = await adminReq('/api/admin/media/sign', password, {
+    method: 'POST',
+    body: JSON.stringify({ filename: file.name, contentType: file.type })
+  });
+
+  onStep?.(`Uploading ${signed.kind}…`);
+  const uploadHeaders = { 'Content-Type': file.type || 'application/octet-stream' };
+  if (signed.mode === 'local') uploadHeaders['x-admin-password'] = password;
+
+  const putRes = await fetch(signed.uploadUrl.startsWith('/') ? BASE + signed.uploadUrl : signed.uploadUrl, {
+    method: 'PUT',
+    headers: uploadHeaders,
+    body: file
+  });
+  if (!putRes.ok) {
+    const detail = await putRes.text().catch(() => '');
+    throw new Error(`Upload failed (${putRes.status})${detail ? `: ${detail}` : ''}`);
+  }
+
+  onStep?.('Saving to gallery…');
+  return adminReq('/api/admin/media', password, {
+    method: 'POST',
+    body: JSON.stringify({
+      type,
+      kind: signed.kind,
+      title,
+      url: signed.publicUrl,
+      storagePath: signed.storagePath,
+      isCover
+    })
+  });
+}
