@@ -15,13 +15,25 @@ export default function AdminMedia({ password }) {
   const [selectedType, setSelectedType] = useState('single-color');
   const [title, setTitle] = useState('');
   const [isCover, setIsCover] = useState(false);
-  const [file, setFile] = useState(null);
-  const [previewUrl, setPreviewUrl] = useState('');
+  const [files, setFiles] = useState([]); // [{ id, file, previewUrl, isVideo }]
+  const [dragOver, setDragOver] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [stepMsg, setStepMsg] = useState('');
+  const [progress, setProgress] = useState({ done: 0, total: 0, label: '' });
+  const [statusMsg, setStatusMsg] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const fileRef = useRef(null);
+  const filesRef = useRef([]);
+
+  useEffect(() => {
+    filesRef.current = files;
+  }, [files]);
+
+  useEffect(() => {
+    return () => {
+      filesRef.current.forEach((entry) => URL.revokeObjectURL(entry.previewUrl));
+    };
+  }, []);
 
   const loadAll = async () => {
     setLoading(true);
@@ -44,53 +56,98 @@ export default function AdminMedia({ password }) {
     loadAll();
   }, [password]);
 
-  useEffect(() => {
-    if (!file) {
-      setPreviewUrl('');
-      return;
-    }
-    const url = URL.createObjectURL(file);
-    setPreviewUrl(url);
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
-
-  const onFileChange = (e) => {
-    const picked = e.target.files?.[0] || null;
-    setFile(picked);
+  const appendFiles = (fileList) => {
+    const picked = Array.from(fileList || []).filter(
+      (f) => f.type.startsWith('image/') || f.type.startsWith('video/')
+    );
+    if (!picked.length) return;
+    const mapped = picked.map((f, idx) => ({
+      id: `${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 7)}`,
+      file: f,
+      isVideo: f.type.startsWith('video/'),
+      previewUrl: URL.createObjectURL(f)
+    }));
+    setFiles((prev) => [...prev, ...mapped]);
     setError('');
-    setStepMsg('');
-    if (picked && picked.type.startsWith('video/')) setIsCover(false);
+    setStatusMsg('');
+  };
+
+  const removeQueuedFile = (id) => {
+    setFiles((prev) => {
+      const target = prev.find((f) => f.id === id);
+      if (target) URL.revokeObjectURL(target.previewUrl);
+      const next = prev.filter((f) => f.id !== id);
+      if (!next.some((f) => !f.isVideo)) setIsCover(false);
+      return next;
+    });
+  };
+
+  const clearQueue = () => {
+    files.forEach((f) => URL.revokeObjectURL(f.previewUrl));
+    setFiles([]);
+    setIsCover(false);
+    if (fileRef.current) fileRef.current.value = '';
   };
 
   const handleUpload = async (e) => {
     e.preventDefault();
-    if (!file) return;
+    if (!files.length) return;
     setBusy(true);
     setError('');
-    try {
-      const created = await uploadAdminMedia(
-        password,
-        file,
-        { type: selectedType, title, isCover },
-        setStepMsg
-      );
-      setMedia((prev) => {
-        const next = created.is_cover
-          ? prev.map((m) => (m.type === created.type ? { ...m, is_cover: false } : m))
-          : prev;
-        return [created, ...next];
+    setStatusMsg('');
+
+    const total = files.length;
+    let uploadedCount = 0;
+    let coverAssigned = false;
+    const failed = [];
+
+    for (let i = 0; i < files.length; i++) {
+      const entry = files[i];
+      const useAsCover = Boolean(isCover && !entry.isVideo && !coverAssigned);
+      setProgress({
+        done: i,
+        total,
+        label: `Uploading ${i + 1} of ${total}: ${entry.file.name}`
       });
+
+      try {
+        const created = await uploadAdminMedia(
+          password,
+          entry.file,
+          { type: selectedType, title, isCover: useAsCover },
+          (step) => setProgress({ done: i, total, label: `(${i + 1}/${total}) ${step}` })
+        );
+        if (created.is_cover) coverAssigned = true;
+        uploadedCount++;
+        URL.revokeObjectURL(entry.previewUrl);
+
+        setMedia((prev) => {
+          const next = created.is_cover
+            ? prev.map((m) => (m.type === created.type ? { ...m, is_cover: false } : m))
+            : prev;
+          return [created, ...next];
+        });
+      } catch (err) {
+        failed.push({ entry, message: err.message || 'Upload failed' });
+      }
+    }
+
+    setFiles(failed.map((f) => f.entry));
+    if (fileRef.current) fileRef.current.value = '';
+    setProgress({ done: total, total, label: '' });
+
+    if (failed.length) {
+      setError(`${uploadedCount} uploaded, ${failed.length} failed (${failed[0].entry.file.name}: ${failed[0].message}).`);
+    } else {
       setTitle('');
       setIsCover(false);
-      setFile(null);
-      if (fileRef.current) fileRef.current.value = '';
-      setStepMsg('Added to website!');
-    } catch (err) {
-      setError(err.message || 'Upload failed.');
-      setStepMsg('');
-    } finally {
-      setBusy(false);
+      setStatusMsg(
+        uploadedCount === 1
+          ? '1 file uploaded to website!'
+          : `All ${uploadedCount} files uploaded to website!`
+      );
     }
+    setBusy(false);
   };
 
   const handleSetCover = async (item) => {
@@ -118,12 +175,13 @@ export default function AdminMedia({ password }) {
 
   const typeNameMap = new Map(types.map((t) => [t.id, t.name?.en || t.id]));
   const visible = filterType === 'all' ? media : media.filter((m) => m.type === filterType);
-  const isImageFile = file?.type?.startsWith('image/');
+  const hasImageSelected = files.some((f) => !f.isVideo);
+  const pct = progress.total ? Math.round((progress.done / progress.total) * 100) : 0;
 
   return (
     <div className="admin-media-section">
       <form className="admin-upload-card" onSubmit={handleUpload}>
-        <h2>Add Photo or Video</h2>
+        <h2>Add Photos or Videos (Bulk Upload Supported)</h2>
         <div className="admin-upload-grid">
           <label>
             Decoration category
@@ -147,30 +205,64 @@ export default function AdminMedia({ password }) {
           </label>
         </div>
 
-        <label className="admin-file-label">
-          Choose photo or video (JPG, PNG, WEBP, MP4, WEBM, MOV — up to 50 MB)
+        <label
+          className={`admin-dropzone ${dragOver ? 'drag-over' : ''}`}
+          onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+          onDragLeave={() => setDragOver(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDragOver(false);
+            if (!busy) appendFiles(e.dataTransfer.files);
+          }}
+        >
+          <strong>Select multiple photos or videos (or drag &amp; drop here)</strong>
+          <span>JPG, PNG, WEBP, MP4, WEBM, MOV — up to 50 MB each</span>
           <input
             ref={fileRef}
             type="file"
             accept="image/*,video/*"
-            onChange={onFileChange}
-            required
+            multiple
+            onChange={(e) => appendFiles(e.target.files)}
             disabled={busy}
           />
         </label>
 
-        {previewUrl && (
-          <div className="admin-preview">
-            {file.type.startsWith('video/') ? (
-              <video src={previewUrl} controls muted playsInline />
-            ) : (
-              <img src={previewUrl} alt="Preview" />
-            )}
-            <span>{file.name} ({(file.size / (1024 * 1024)).toFixed(1)} MB)</span>
+        {files.length > 0 && (
+          <div className="admin-queue">
+            <div className="admin-queue-head">
+              <span>{files.length} file{files.length > 1 ? 's' : ''} ready to upload</span>
+              {!busy && (
+                <button type="button" className="admin-clear-btn" onClick={clearQueue}>
+                  Clear all
+                </button>
+              )}
+            </div>
+            <div className="admin-queue-grid">
+              {files.map((entry) => (
+                <div key={entry.id} className="admin-queue-item">
+                  {entry.isVideo ? (
+                    <video src={entry.previewUrl} muted playsInline />
+                  ) : (
+                    <img src={entry.previewUrl} alt={entry.file.name} />
+                  )}
+                  <span className="admin-queue-name" title={entry.file.name}>{entry.file.name}</span>
+                  {!busy && (
+                    <button
+                      type="button"
+                      className="admin-queue-remove"
+                      onClick={() => removeQueuedFile(entry.id)}
+                      aria-label={`Remove ${entry.file.name}`}
+                    >
+                      ×
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
           </div>
         )}
 
-        {isImageFile && (
+        {hasImageSelected && (
           <label className="admin-check">
             <input
               type="checkbox"
@@ -178,15 +270,28 @@ export default function AdminMedia({ password }) {
               onChange={(e) => setIsCover(e.target.checked)}
               disabled={busy}
             />
-            Use as main cover photo for this category card
+            {files.length > 1
+              ? 'Use first photo as main cover photo for this category card'
+              : 'Use as main cover photo for this category card'}
           </label>
         )}
 
+        {busy && progress.total > 0 && (
+          <div className="admin-progress">
+            <div className="admin-progress-bar"><i style={{ width: `${pct}%` }} /></div>
+            <span>{progress.label}</span>
+          </div>
+        )}
+
         <div className="admin-upload-actions">
-          <button className="btn primary" disabled={busy || !file}>
-            {busy ? (stepMsg || 'Uploading…') : 'Upload to website'}
+          <button className="btn primary" disabled={busy || files.length === 0}>
+            {busy
+              ? `Uploading (${progress.done}/${progress.total})…`
+              : files.length > 1
+                ? `Upload all ${files.length} files`
+                : 'Upload to website'}
           </button>
-          {!busy && stepMsg && <span className="note sent">{stepMsg}</span>}
+          {!busy && statusMsg && <span className="note sent">{statusMsg}</span>}
         </div>
         {error && <p className="note error" role="alert">{error}</p>}
       </form>
@@ -208,7 +313,7 @@ export default function AdminMedia({ password }) {
       {loading ? (
         <p className="admin-empty">Loading gallery…</p>
       ) : visible.length === 0 ? (
-        <p className="admin-empty">No photos or videos uploaded yet. Use the form above to add your first one.</p>
+        <p className="admin-empty">No photos or videos uploaded yet. Select files above to add them.</p>
       ) : (
         <div className="admin-media-grid">
           {visible.map((item) => (

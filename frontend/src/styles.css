@@ -280,11 +280,24 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .admin-upload-card label { display: grid; gap: .38rem; font-size: .92rem; color: var(--ash); }
 .admin-upload-card select, .admin-upload-card input[type="text"], .admin-gallery-head select { font: inherit; color: var(--white); background: var(--black); border: 1.5px solid var(--line); border-radius: 12px; padding: .7rem .9rem; }
 .admin-upload-card input[type="file"] { font: inherit; color: var(--ash); background: var(--black); border: 1.5px dashed var(--line); border-radius: 12px; padding: .85rem; }
+.admin-upload-card label.admin-dropzone { display: grid; gap: .35rem; background: var(--black); border: 1.5px dashed var(--line); border-radius: 16px; padding: 1.1rem; cursor: pointer; transition: border-color .2s, background .2s; }
+.admin-upload-card label.admin-dropzone strong { color: var(--white); font-size: .98rem; }
+.admin-upload-card label.admin-dropzone span { color: var(--ash); font-size: .84rem; }
+.admin-upload-card label.admin-dropzone input[type="file"] { border: 0; padding: .35rem 0 0; background: transparent; }
+.admin-upload-card label.admin-dropzone.drag-over { border-color: var(--amber); background: rgba(255, 194, 75, .07); }
+.admin-queue { display: grid; gap: .7rem; background: var(--black); border: 1px solid var(--line); border-radius: 14px; padding: .85rem; }
+.admin-queue-head { display: flex; justify-content: space-between; align-items: center; font-size: .88rem; color: var(--ash); }
+.admin-clear-btn { background: transparent; border: 0; color: var(--rose); font-size: .85rem; padding: .2rem .4rem; }
+.admin-queue-grid { display: grid; gap: .6rem; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
+.admin-queue-item { position: relative; background: var(--coal); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; display: grid; }
+.admin-queue-item img, .admin-queue-item video { width: 100%; height: 76px; object-fit: cover; display: block; background: #000; }
+.admin-queue-name { font-size: .74rem; color: var(--ash); padding: .3rem .45rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.admin-queue-remove { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: rgba(0,0,0,.78); color: var(--white); font-size: .95rem; line-height: 1; display: grid; place-items: center; }
+.admin-progress { display: grid; gap: .35rem; font-size: .86rem; color: var(--amber); }
+.admin-progress-bar { height: 6px; border-radius: 999px; background: var(--black); overflow: hidden; border: 1px solid var(--line); }
+.admin-progress-bar i { display: block; height: 100%; background: var(--amber); transition: width .25s ease; }
 .admin-upload-card label.admin-check { display: flex; align-items: center; gap: .6rem; color: var(--white); cursor: pointer; }
 .admin-check input { width: 18px; height: 18px; accent-color: var(--amber); }
-.admin-preview { display: flex; align-items: center; gap: 1rem; background: var(--black); border: 1px solid var(--line); border-radius: 14px; padding: .75rem; flex-wrap: wrap; }
-.admin-preview img, .admin-preview video { width: 120px; height: 84px; object-fit: cover; border-radius: 10px; background: #000; }
-.admin-preview span { color: var(--ash); font-size: .88rem; word-break: break-word; }
 .admin-upload-actions { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
 .admin-gallery-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; }
 .admin-gallery-head h2 { font-size: 1.35rem; }
