@@ -1,12 +1,12 @@
 import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
-import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { works } from './data/catalog.js';
 import { listCategories, addCategory, removeCategory } from './data/categoriesStore.js';
 import { listInquiries, addInquiry, updateInquiryStatus, removeInquiry } from './data/inquiriesStore.js';
+import { updateAdminPassword, verifyAdminPassword } from './data/settingsStore.js';
 import {
   UPLOADS_DIR,
   addMedia,
@@ -78,18 +78,19 @@ app.get('/api/works', async (req, res) => {
   res.json(type ? all.filter((w) => w.type === type) : all);
 });
 
-function requireAdmin(req, res, next) {
-  const configured = (process.env.ADMIN_PASSWORD || process.env.adminpassword || '').trim();
-  if (!configured) {
-    return res.status(503).json({ error: 'ADMIN_PASSWORD is not configured on the server.' });
+async function requireAdmin(req, res, next) {
+  try {
+    const { ok, configured } = await verifyAdminPassword(req.get('x-admin-password'));
+    if (!configured) {
+      return res.status(503).json({ error: 'ADMIN_PASSWORD is not configured on the server.' });
+    }
+    if (!ok) {
+      return res.status(401).json({ error: 'Invalid admin password.' });
+    }
+    next();
+  } catch (e) {
+    res.status(500).json({ error: e.message || 'Authentication check failed.' });
   }
-  const provided = String(req.get('x-admin-password') || '');
-  const hashA = crypto.createHash('sha256').update(provided).digest();
-  const hashB = crypto.createHash('sha256').update(configured).digest();
-  if (!crypto.timingSafeEqual(hashA, hashB)) {
-    return res.status(401).json({ error: 'Invalid admin password.' });
-  }
-  next();
 }
 
 app.post('/api/inquiries', async (req, res) => {
@@ -238,6 +239,21 @@ app.delete('/api/admin/media/:id', requireAdmin, async (req, res) => {
     res.json({ ok: true });
   } catch (e) {
     res.status(500).json({ error: e.message || 'Could not delete media item.' });
+  }
+});
+
+// --- Admin Password Change ---
+app.post('/api/admin/password', requireAdmin, async (req, res) => {
+  const { currentPassword = '', newPassword = '' } = req.body || {};
+  try {
+    const check = await verifyAdminPassword(currentPassword);
+    if (!check.ok) {
+      return res.status(401).json({ error: 'Current password is incorrect.' });
+    }
+    await updateAdminPassword(newPassword);
+    res.json({ ok: true });
+  } catch (e) {
+    res.status(400).json({ error: e.message || 'Could not update admin password.' });
   }
 });
 

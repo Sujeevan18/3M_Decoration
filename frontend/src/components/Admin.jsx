@@ -3,6 +3,7 @@ import { deleteInquiry, getAdminInquiries, updateInquiryStatus } from '../api.js
 import { PhoneIcon } from './Icons.jsx';
 import AdminMedia from './AdminMedia.jsx';
 import AdminCategories from './AdminCategories.jsx';
+import AdminPassword from './AdminPassword.jsx';
 
 function formatTime(iso) {
   const date = new Date(iso);
@@ -155,12 +156,23 @@ export default function Admin() {
           >
             Categories
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'password'}
+            className={tab === 'password' ? 'on' : ''}
+            onClick={() => setTab('password')}
+          >
+            Change Password
+          </button>
         </div>
 
         {tab === 'media' ? (
           <AdminMedia password={savedPw} />
         ) : tab === 'categories' ? (
           <AdminCategories password={savedPw} />
+        ) : tab === 'password' ? (
+          <AdminPassword password={savedPw} onChanged={setSavedPw} />
         ) : (
           <>
             <div className="admin-stats">

@@ -4,4 +4,5 @@ backend/.env
 backend/data/inquiries.json
 backend/data/media.json
 backend/data/categories.json
+backend/data/settings.json
 backend/public/uploads

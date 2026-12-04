@@ -46,6 +46,9 @@ export const createAdminCategory = (password, payload) =>
 export const deleteAdminCategory = (password, id) =>
   adminReq(`/api/admin/categories/${encodeURIComponent(id)}`, password, { method: 'DELETE' });
 
+export const changeAdminPassword = (password, payload) =>
+  adminReq('/api/admin/password', password, { method: 'POST', body: JSON.stringify(payload) });
+
 export async function uploadAdminMedia(password, file, { type, title, isCover }, onStep) {
   onStep?.('Preparing upload…');
   const signed = await adminReq('/api/admin/media/sign', password, {

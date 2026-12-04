@@ -278,7 +278,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .admin-upload-grid { display: grid; gap: 1rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (max-width: 640px) { .admin-upload-grid { grid-template-columns: 1fr; } }
 .admin-upload-card label { display: grid; gap: .38rem; font-size: .92rem; color: var(--ash); }
-.admin-upload-card select, .admin-upload-card input[type="text"], .admin-gallery-head select { font: inherit; color: var(--white); background: var(--black); border: 1.5px solid var(--line); border-radius: 12px; padding: .7rem .9rem; }
+.admin-upload-card select, .admin-upload-card input[type="text"], .admin-upload-card input[type="password"], .admin-gallery-head select { font: inherit; color: var(--white); background: var(--black); border: 1.5px solid var(--line); border-radius: 12px; padding: .7rem .9rem; }
+.admin-pw-card { max-width: 520px; }
 .admin-upload-card input[type="file"] { font: inherit; color: var(--ash); background: var(--black); border: 1.5px dashed var(--line); border-radius: 12px; padding: .85rem; }
 .admin-upload-card label.admin-dropzone { display: grid; gap: .35rem; background: var(--black); border: 1.5px dashed var(--line); border-radius: 16px; padding: 1.1rem; cursor: pointer; transition: border-color .2s, background .2s; }
 .admin-upload-card label.admin-dropzone strong { color: var(--white); font-size: .98rem; }
