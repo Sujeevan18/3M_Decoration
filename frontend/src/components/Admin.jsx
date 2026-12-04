@@ -4,8 +4,6 @@ import { PhoneIcon } from './Icons.jsx';
 import AdminMedia from './AdminMedia.jsx';
 import AdminCategories from './AdminCategories.jsx';
 
-const STORAGE_KEY = '3m_admin_pw';
-
 function formatTime(iso) {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
@@ -17,13 +15,17 @@ function telHref(phone) {
 }
 
 export default function Admin() {
-  const [savedPw, setSavedPw] = useState(() => sessionStorage.getItem(STORAGE_KEY) || '');
+  const [savedPw, setSavedPw] = useState('');
   const [inputPw, setInputPw] = useState('');
-  const [tab, setTab] = useState('requests'); // requests | media
+  const [tab, setTab] = useState('requests'); // requests | media | categories
   const [items, setItems] = useState([]);
   const [filter, setFilter] = useState('all'); // all | pending | called
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    sessionStorage.removeItem('3m_admin_pw');
+  }, []);
 
   const load = useCallback(async (pw) => {
     if (!pw) return false;
@@ -32,22 +34,16 @@ export default function Admin() {
     try {
       const data = await getAdminInquiries(pw);
       setItems(data);
-      sessionStorage.setItem(STORAGE_KEY, pw);
       setSavedPw(pw);
       return true;
     } catch (err) {
       setError(err.message || 'Could not sign in.');
-      sessionStorage.removeItem(STORAGE_KEY);
       setSavedPw('');
       return false;
     } finally {
       setLoading(false);
     }
   }, []);
-
-  useEffect(() => {
-    if (savedPw) load(savedPw);
-  }, [savedPw, load]);
 
   const login = async (e) => {
     e.preventDefault();
@@ -56,8 +52,8 @@ export default function Admin() {
   };
 
   const logout = () => {
-    sessionStorage.removeItem(STORAGE_KEY);
     setSavedPw('');
+    setInputPw('');
     setItems([]);
     setError('');
   };
@@ -97,7 +93,7 @@ export default function Admin() {
               onChange={(e) => setInputPw(e.target.value)}
               required
               autoFocus
-              autoComplete="current-password"
+              autoComplete="off"
             />
           </label>
           <button className="btn primary" disabled={loading}>
